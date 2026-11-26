@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<!-- SANDĖLIO PROGRAMĖLĖ — isvykimas.html (GitHub Pages). Atidaromas iš laiško „Ar tu dar sandėlyje?“.
+     Veikia ir telefone su keliomis Google paskyromis: su lentele kalbasi tiesiogiai (fetch be Google paskyros).
+     Atnaujinti nereikia, nebent pasikeistų programėlės „Web app URL“ (EXEC_URL žemiau). -->
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>Ar tu dar sandėlyje?</title>
+<style>
+:root{--bg:#eef0f2;--sf:#fff;--ink:#1d2329;--mu:#5d6873;--ln:#d5dade;--ac:#e0a100;--ok:#1f7a4d;--okb:#e2f2e9;--wa:#b4510f;--wab:#fbeadd}
+@media (prefers-color-scheme:dark){:root{--bg:#14181c;--sf:#1d2227;--ink:#e8ecef;--mu:#9aa5ae;--ln:#323a41;--ac:#f2b71e;--ok:#4cc286;--okb:#18302a;--wa:#f0954f;--wab:#3a2617}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+.w{max-width:480px;margin:0 auto;padding:24px 16px;display:flex;flex-direction:column;gap:16px}
+h1{font:700 22px/1.1 "Arial Narrow",Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase;margin:0}
+.c{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.q{font:700 26px/1.1 "Arial Narrow",Arial,sans-serif;text-transform:uppercase;letter-spacing:.03em;margin:0}
+.mu{color:var(--mu);font-size:14px}
+.b{font:700 20px/1 "Arial Narrow",Arial,sans-serif;letter-spacing:.05em;text-transform:uppercase;border:0;border-radius:10px;padding:16px;width:100%;cursor:pointer;background:var(--ac);color:#1d2329}
+.b.alt{background:var(--bg);color:var(--ink);border:1px solid var(--ln)}
+.b:disabled{opacity:.55}
+.l{background:none;border:0;padding:0;font:inherit;font-size:14px;color:var(--mu);text-decoration:underline;cursor:pointer;align-self:flex-start}
+.e{display:flex;gap:10px;align-items:flex-end}
+.e input{flex:1;font:inherit;font-size:18px;padding:12px;border:1px solid var(--ln);border-radius:10px;background:var(--sf);color:var(--ink)}
+.e .b{width:auto;padding:14px 16px;font-size:18px}
+.ok{background:var(--okb);color:var(--ok);border-radius:10px;padding:14px;font-weight:600}
+.er{background:var(--wab);color:var(--wa);border-radius:8px;padding:10px 12px;font-size:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="w">
+  <h1>Sandėlis</h1>
+  <div class="c" id="box"><div class="mu">Tikrinama…</div></div>
+</div>
+<script>
+var EXEC_URL='https://script.google.com/macros/s/AKfycbyFC1jUHCa3H3-R2wVl-MDCAn4S3oi4mQz-Z1OyeKhY7vSOyF_E9dVY3Ah1sZeY6FIsXQ/exec';
+var P={}; location.search.replace(/^\?/,'').split('&').forEach(function(kv){ if(!kv) return; var i=kv.indexOf('='); P[decodeURIComponent(kv.slice(0,i<0?kv.length:i))]=i<0?'':decodeURIComponent(kv.slice(i+1).replace(/\+/g,' ')); });
+var C={n:P.n||'',v:P.v||'',s:P.s||'',a:P.a==='stay'?'stay':'out'};
+function $(i){ return document.getElementById(i); }
+function call(fn,args){
+  return fetch(EXEC_URL,{method:'POST',credentials:'omit',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:args})})
+    .then(function(r){ return r.text(); })
+    .then(function(t){ var o; try{ o=JSON.parse(t); }catch(e){ throw new Error('Nepavyko susisiekti su lentele. Bandyk dar kartą.'); }
+      if(!o||!o.ok) throw new Error((o&&o.error)||'Nepavyko.'); return o.r; });
+}
+function msg(cls,text){ var b=$('box'); b.textContent=''; var d=document.createElement('div'); d.className=cls; d.textContent=text; b.appendChild(d); }
+function go(act,t,btn){
+  var bs=document.querySelectorAll('#box button'); bs.forEach(function(b){ b.disabled=true; });
+  var old=btn.textContent; btn.textContent='Siunčiama…'; $('er').hidden=true;
+  call('api_mailAct',[C.n,C.v,C.s,act,t||'']).then(function(r){ msg('ok','✓ '+r.msg); })
+    .catch(function(e){ bs.forEach(function(b){ b.disabled=false; }); btn.textContent=old; $('er').textContent=(e&&e.message)||'Nepavyko. Bandyk dar kartą.'; $('er').hidden=false; });
+}
+function render(i){
+  if(i.state==='closed') return msg('ok','✓ Tavo išvykimas jau pažymėtas — nieko daryti nereikia.');
+  if(i.state!=='open') return msg('er','Nuoroda netinkama arba pasenusi. Atidaryk programėlę ir pažymėk išvykimą ten.');
+  var b=$('box'); b.innerHTML=
+    '<p class="q">Ar tu dar sandėlyje?</p><div class="mu" id="who"></div>'+
+    '<button class="b" id="out" type="button">Išvykau dabar</button>'+
+    '<button class="l" id="earlyBtn" type="button">Išvykau anksčiau — nurodyti laiką</button>'+
+    '<div class="e" id="early" hidden><input id="t" type="time" step="300" aria-label="Išvykimo laikas"><button class="b" id="earlySave" type="button">Pažymėti</button></div>'+
+    '<button class="b alt" id="stay" type="button">Dar esu sandėlyje</button><div class="er" id="er" hidden></div>';
+  $('who').textContent=i.name+', atvykai '+i.since+'. Programėlės atidaryti nereikia — tik paspausk.';
+  $('out').onclick=function(){ go('out','',this); };
+  $('stay').onclick=function(){ go('stay','',this); };
+  $('earlyBtn').onclick=function(){ $('early').hidden=false; this.hidden=true; var n=new Date(); $('t').value=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'); $('t').focus(); };
+  $('earlySave').onclick=function(){ var v=$('t').value; if(!/^\d{1,2}:\d{2}$/.test(v||'')){ $('er').textContent='Nurodyk laiką, kada išvykai.'; $('er').hidden=false; return; } go('out',v,this); };
+  (C.a==='stay'?$('stay'):$('out')).focus();
+}
+if(!C.n||!C.v||!C.s) msg('er','Nuoroda netinkama. Atidaryk programėlę ir pažymėk išvykimą ten.');
+else call('api_mailInfo',[C.n,C.v,C.s]).then(render).catch(function(e){ msg('er',(e&&e.message)||'Nepavyko. Bandyk dar kartą.'); });
+</script>
+</body>
+</html>
